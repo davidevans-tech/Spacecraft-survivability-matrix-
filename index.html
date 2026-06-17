@@ -1,0 +1,268 @@
+html<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UMich Aero Portfolio: Integrated Vehicle Survivability Matrix</title>
+    <!-- Chart.js for Multi-Subsystem Visualization -->
+    <script src="https://jsdelivr.net"></script>
+    <style>
+        :root {
+            --bg-dark: #070a13;
+            --panel-bg: #0f172a;
+            --panel-border: #1e293b;
+            --text-main: #f8fafc;
+            --text-muted: #64748b;
+            --umich-blue: #00274c;
+            --umich-maize: #ffcb05;
+            --neon-green: #10b981;
+            --neon-yellow: #f59e0b;
+            --neon-red: #ef4444;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            margin: 0;
+            padding: 20px;
+        }
+
+        .header {
+            border-bottom: 3px solid var(--umich-maize);
+            padding-bottom: 10px;
+            margin-bottom: 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 { margin: 0; font-size: 22px; letter-spacing: 0.5px; }
+
+        .badge {
+            background-color: var(--umich-blue);
+            color: var(--umich-maize);
+            padding: 6px 12px;
+            font-weight: bold;
+            border-radius: 4px;
+            border: 1px solid var(--umich-maize);
+            font-size: 11px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1.8fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 1100px) {
+            .grid { grid-template-columns: 1fr; }
+        }
+
+        .panel {
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            border-radius: 8px;
+            padding: 20px;
+        }
+
+        .panel h2 {
+            margin-top: 0;
+            font-size: 16px;
+            text-transform: uppercase;
+            border-bottom: 1px solid var(--panel-border);
+            padding-bottom: 8px;
+            color: var(--umich-maize);
+            letter-spacing: 0.5px;
+        }
+
+        .control-group { margin-bottom: 16px; }
+
+        label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 6px;
+            color: #94a3b8;
+        }
+
+        .value-display { float: right; color: var(--text-main); font-family: monospace; }
+
+        input[type="range"], select {
+            width: 100%;
+            accent-color: var(--umich-maize);
+            background: #070a13;
+            color: white;
+            border: 1px solid var(--panel-border);
+            padding: 6px;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+
+        .btn {
+            background-color: var(--umich-blue);
+            color: var(--umich-maize);
+            border: 1px solid var(--umich-maize);
+            padding: 12px;
+            font-weight: bold;
+            border-radius: 4px;
+            cursor: pointer;
+            width: 100%;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-top: 10px;
+        }
+
+        .btn:hover { background-color: var(--umich-maize); color: var(--umich-blue); }
+
+        .telemetry-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .tel-card {
+            background: rgba(7, 10, 19, 0.6);
+            border: 1px solid var(--panel-border);
+            padding: 12px;
+            border-radius: 6px;
+        }
+
+        .tel-label { font-size: 10px; text-transform: uppercase; color: #94a3b8; margin-bottom: 4px; }
+
+        .tel-val { font-size: 18px; font-family: monospace; font-weight: bold; }
+
+        .status-nominal { color: var(--neon-green); }
+        .status-warning { color: var(--neon-yellow); }
+        .status-critical { color: var(--neon-red); }
+
+        .chart-container { position: relative; height: 280px; width: 100%; margin-top: 15px; margin-bottom: 25px; }
+
+        #systemAlerts {
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            font-weight: bold;
+            text-align: center;
+            border: 1px solid transparent;
+            font-size: 13px;
+        }
+
+        .safe-banner { background: rgba(16, 185, 129, 0.12); border-color: var(--neon-green); color: #a7f3d0; }
+        .warning-banner { background: rgba(245, 158, 11, 0.12); border-color: var(--neon-yellow); color: #fde68a; }
+        .fail-banner { background: rgba(239, 68, 68, 0.12); border-color: var(--neon-red); color: #fca5a5; }
+
+        .math-box {
+            background: #070a13;
+            padding: 14px;
+            border-radius: 6px;
+            border-left: 3px solid var(--umich-maize);
+            font-family: monospace;
+            font-size: 11px;
+            color: #cbd5e1;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>🛰️ Integrated Spacecraft Survivability Matrix (ISSM)</h1>
+        <div class="badge">UMICH AEROSPACE SYSTEMS SIMULATOR</div>
+    </div>
+
+    <div id="systemAlerts" class="safe-banner">VEHICLE TELEMETRY ENVELOPE: NOMINAL</div>
+
+    <div class="grid">
+        <!-- System Control Panel Inputs -->
+        <div class="panel">
+            <h2>1. Mission Environment</h2>
+            <div class="control-group">
+                <label for="crew">Crew Complement <span id="crewVal" class="value-display">4</span></label>
+                <input type="range" id="crew" min="1" max="8" value="4">
+            </div>
+            <div class="control-group">
+                <label for="altitude">Initial Orbital Altitude <span id="altitudeVal" class="value-display">350 km</span></label>
+                <input type="range" id="altitude" min="200" max="600" value="350" step="10">
+            </div>
+            <div class="control-group">
+                <label for="timeline">Emergency Simulation Frame <span id="timelineVal" class="value-display">30 Days</span></label>
+                <input type="range" id="timeline" min="5" max="90" value="30">
+            </div>
+
+            <h2>2. Vehicle Configuration</h2>
+            <div class="control-group">
+                <label for="batteryCap">Emergency Battery Array Capacity <span id="batteryVal" class="value-display">150 kWh</span></label>
+                <input type="range" id="batteryCap" min="50" max="400" value="150" step="25">
+            </div>
+            <div class="control-group">
+                <label for="stationMass">Spacecraft Dry Structural Mass <span id="massVal" class="value-display">12,000 kg</span></label>
+                <input type="range" id="stationMass" min="5000" max="30000" value="12000" step="1000">
+            </div>
+            <div class="control-group">
+                <label for="insulation">Thermal Insulation Efficiency <span id="insulationVal" class="value-display">85%</span></label>
+                <input type="range" id="insulation" min="50" max="98" value="85">
+            </div>
+
+            <button class="btn" id="computeBtn">Compute Multivariable Vector</button>
+        </div>
+
+        <!-- Telemetry Computations & Graphs -->
+        <div class="panel">
+            <h2>3. Multi-Subsystem Engineering Telemetry</h2>
+            
+            <div class="telemetry-grid">
+                <div class="tel-card">
+                    <div class="tel-label">Thermal Equilibrium</div>
+                    <div id="tempOut" class="tel-val status-nominal">21.0 °C</div>
+                </div>
+                <div class="tel-card">
+                    <div class="tel-label">Remaining Battery Life</div>
+                    <div id="powerOut" class="tel-val status-nominal">100%</div>
+                </div>
+                <div class="tel-card">
+                    <div class="tel-label">Orbital Re-entry Vector</div>
+                    <div id="decayOut" class="tel-val status-nominal">350 km</div>
+                </div>
+                <div class="tel-card">
+                    <div class="tel-label">Total Launch Weight</div>
+                    <div id="totalMassOut" class="tel-val">0 kg</div>
+                </div>
+                <div class="tel-card">
+                    <div class="tel-label">Total Oxygen Inventory</div>
+                    <div id="o2Out" class="tel-val">0 kg</div>
+                </div>
+                <div class="tel-card">
+                    <div class="tel-label">Orbital Lift ΔV Needed</div>
+                    <div id="dvOut" class="tel-val status-warning">0 m/s</div>
+                </div>
+            </div>
+
+            <h2>Systems Interdependency Time Profile</h2>
+            <div class="chart-container">
+                <canvas id="multiSystemChart"></canvas>
+            </div>
+
+            <h2>Systems Physics Calculations Log</h2>
+            <div class="math-box" id="systemsLog">
+                // System logs initialized. Standardizing mathematical physics vectors...
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // DOM bindings
+        const crewInput = document.getElementById('crew');
+        const altitudeInput = document.getElementById('altitude');
+        const timelineInput = document.getElementById('timeline');
+        const batteryInput = document.getElementById('batteryCap');
+        const massInput = document.getElementById('stationMass');
+        const insulationInput = document.getElementById('insulation');
+        const computeBtn = document.getElementById('computeBtn');
+
+        const systemAlerts = document.getElementById('systemAlerts');
+        const systemsLog = document.getElementById('systemsLog');
+
+Use code with caution.const tempOut = document.getElementById('tempOut');const powerOut = document.getElementById('powerOut');const decayOut = document.getElementById('decayOut');const totalMassOut = document.getElementById('totalMassOut');const o2Out = document.getElementById('o2Out');const dvOut = document.getElementById('dvOut');// Text display sync bindingscrewInput.addEventListener('input', () => document.getElementById('crewVal').innerText = crewInput.value);altitudeInput.addEventListener('input', () => document.getElementById('altitudeVal').innerText = altitudeInput.value + ' km');timelineInput.addEventListener('input', () => document.getElementById('timelineVal').innerText = timelineInput.value + ' Days');batteryInput.addEventListener('input', () => document.getElementById('batteryVal').innerText = batteryInput.value + ' kWh');massInput.addEventListener('input', () => document.getElementById('massVal').innerText = parseInt(massInput.value).toLocaleString() + ' kg');insulationInput.addEventListener('input', () => document.getElementById('insulationVal').innerText = insulationInput.value + '%');// Configure Chart.js Layoutconst ctx = document.getElementById('multiSystemChart').getContext('2d');let multiSystemChart = new Chart(ctx, {type: 'line',data: {labels: [],datasets: [{ label: 'Altitude (km)', data: [], borderColor: '#ffcb05', backgroundColor: 'transparent', yAxisID: 'y' },{ label: 'Battery Capacity (kWh)', data: [], borderColor: '#38bdf8', backgroundColor: 'transparent', yAxisID: 'y1' },{ label: 'Internal Temp (°C)', data: [], borderColor: '#ef4444', backgroundColor: 'transparent', yAxisID: 'y2' }]},options: {responsive: true,maintainAspectRatio: false,scales: {x: { grid: { color: '#1e293b' }, title: { display: true, text: 'Mission Flight Duration (Days)', color: '#64748b' } },y: { type: 'linear', display: true, position: 'left', min: 100, max: 650, title: { display: true, text: 'Altitude (km)' } },y1: { type: 'linear', display: true, position: 'right', min: 0, max: 450, grid: { drawOnChartArea: false }, title: { display: true, text: 'Power (kWh)' } },y2: { type: 'linear', display: true, position: 'right', min: -50, max: 40, grid: { drawOnChartArea: false }, title: { display: true, text: 'Temp (°C)' } }},plugins: { legend: { labels: { color: '#f8fafc' } } }}});function executeSystemsAnalysis() {// Unpack numerical parametersconst crew = parseInt(crewInput.value);let altitude = parseFloat(altitudeInput.value);const simDays = parseInt(timelineInput.value);let batteryPower = parseFloat(batteryInput.value);const spacecraftDryMass = parseFloat(massInput.value);const thermalInsulation = parseFloat(insulationInput.value) / 100;// Environmental Baselines & Constantsconst O2_METABOLIC_RATE = 0.84; // kg per human dayconst HOURLY_POWER_CONSUMPTION = 0.15 * crew + 0.2; // kWh baseline hardware tracking drawconst SOLAR_ARRAY_MALFUNCTION_LOSS = 0.0; // Total failure configurationlet totalO2Inventory = crew * O2_METABOLIC_RATE * simDays + 25; // Mass with safety marginlet currentTemp = 21.0; // Target shirt-sleeve operation templet currentPower = batteryPower;let currentAltitude = altitude;let labels = [];let altitudeDataset = [];let powerDataset = [];let temperatureDataset = [];let structuralFailureTriggers = [];// Core Day-by-Day Interdependency Calculation Simulation Loopfor (let day = 0; day <= simDays; day++) {labels.push(day);altitudeDataset.push(currentAltitude.toFixed(1));powerDataset.push(currentPower.toFixed(1));temperatureDataset.push(currentTemp.toFixed(1));// --- 1. ORBITAL DECAY SIMULATION FLUID MECHANICS ---// Lower altitudes scale air density (rho) up exponentially causing higher aerodynamic draglet scaleFactor = (600 - currentAltitude) / 100;let dailyDecayRate = 0.2 * Math.pow(1.5, scaleFactor); // Approximated thermospheric drag scalecurrentAltitude -= dailyDecayRate;// --- 2. THERMAL THERMODYNAMICS SUBSYSTEM ---if (currentPower <= 0) {// Space radiative background drops capsule thermal loads without active heaterslet radiativeLoss = (1.0 - thermalInsulation) * 4.5;currentTemp -= radiativeLoss;if (currentTemp < -40) currentTemp = -40; // Hard system clamp} else {// Regulate and burn battery configurations to run heat life support loopsif (currentTemp < 21.0) {let energySpentOnHeat = 1.8; // kWh used to stabilize internal climate parameterscurrentPower -= energySpentOnHeat;currentTemp += 0.8;if (currentTemp > 21) currentTemp = 21;}}// --- 3. ELECTRICAL BATTERY DRAWS ---currentPower -= (HOURLY_POWER_CONSUMPTION * 24);if (currentPower < 0) currentPower = 0;// Capture catastrophic boundary limitsif (currentAltitude <= 150) structuralFailureTriggers.push("Orbital Burnup Re-entry");if (currentTemp <= -10) structuralFailureTriggers.push("Structural Freeze System Shutdown");}// --- 4. SPACE PROPULSION ORBITAL DELTA-V CALCULATION ---// Vis-Viva Equation approximation to calculate required delta-V maneuver velocity to raise orbit back upconst GM_Earth = 3.986e14;const R_Earth = 6371000;let r_initial = (R_Earth + altitude * 1000);let r_target = (R_Earth + 500 * 1000); // Orbit rescue target benchmarklet v_initial = Math.sqrt(GM_Earth / r_initial);let v_target = Math.sqrt(GM_Earth / r_target);let deltaV_required = Math.abs(v_target - v_initial);// Integrate system configuration masseslet totalWetLaunchMass = spacecraftDryMass + totalO2Inventory + (batteryPower * 8.5); // 8.5kg per kWh hardware ratio// Output Calculations to DOM elementstempOut.innerText = currentTemp.toFixed(1) + " °C";powerOut.innerText = ((currentPower / batteryPower) * 100).toFixed(0) + "%";decayOut.innerText = currentAltitude.toFixed(0) + " km";totalMassOut.innerText = totalWetLaunchMass.toLocaleString() + " kg";o2Out.innerText = totalO2Inventory.toFixed(0) + " kg";dvOut.innerText = deltaV_required.toFixed(1) + " m/s";// Colors for safe vs unsafe statestempOut.className = (currentTemp < 10) ? "tel-val status-critical" : "tel-val status-nominal";powerOut.className = (currentPower <= 0) ? "tel-val status-critical" : "tel-val status-nominal";decayOut.className = (currentAltitude < 200) ? "tel-val status-critical" : "tel-val status-nominal";// Update Math Metrics Dashboard Log with Academic Engineering FormalismssystemsLog.innerHTML = <strong>AEROSPACE MULTIVARIABLE EQUATIONS APPLIED:</strong><br> +• Orbital Maneuver Base Velocity Vector: ΔV = ${deltaV_required.toFixed(2)} m/s computed via Vis-Viva derivation.<br> +• Thermal Radiative Dissipation Model: ΔT/day = f(Insulation Efficiency: ${thermalInsulation * 100}%) across vacuum gradient.<br> +• Total Launch Structural Integration Payload Parameter: ${totalWetLaunchMass.toLocaleString()} kg.;// Chart Canvas UpdatemultiSystemChart.data.labels = labels;multiSystemChart.data.datasets[0].data = altitudeDataset;multiSystemChart.data.datasets[1].data = powerDataset;multiSystemChart.data.datasets[2].data = temperatureDataset;multiSystemChart.update();// Set alert flags based on status resultsif (structuralFailureTriggers.length > 0) {systemAlerts.innerText = 🚨 CRITICAL VEHICLE ESCALATION: ${structuralFailureTriggers.join(" & ")} occurred within mission frame!;systemAlerts.className = "fail-banner";} else if (currentAltitude < 300 || currentPower < (batteryPower * 0.25)) {systemAlerts.innerText = "⚠️ WARNING: Spacecraft telemetry degrading. Resources tracking inside safety boundaries margins.";systemAlerts.className = "warning-banner";} else {systemAlerts.innerText = "✅ ALL VEHICLE MATRIX BOUNDARDS SECURE: Lifesaving Optimization Envelopes Intact.";systemAlerts.className = "safe-banner";}}computeBtn.addEventListener('click', executeSystemsAnalysis);window.onload = executeSystemsAnalysis
